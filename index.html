@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rescue a Pet Army — Content & Competitor Command Center</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="pc-mode">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">RPA</div>
+      <div>
+        <h1>Rescue a Pet Army</h1>
+        <small class="pc-only">7-Day Missions • 3s Drop-Off Analytics • Daily Competitor CCU & Visits</small>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="mode-switch">
+        <button id="btnPcMode" class="active" onclick="setMode('pc')">PC</button>
+        <button id="btnMobileMode" onclick="setMode('mobile')">Mobile</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <div class="pc-actions">
+        <button class="btn" onclick="document.getElementById('importFile').click()">Import</button>
+        <button class="btn" onclick="exportJSON()">Export JSON</button>
+        <button class="btn" onclick="exportCSV()">Export CSV</button>
+        <button class="btn btn-danger" onclick="resetAll()">Reset</button>
+      </div>
+      <button class="btn mobile-only" onclick="openModal('mobileMenuModal')" aria-label="More actions">⋯</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- PC SIDEBAR -->
+    <aside class="sidebar">
+      <button class="nav-btn active" data-tab="sprint" onclick="switchTab('sprint')">
+        <span>7-Day Missions</span><span class="pill" id="navTaskBadge">0%</span>
+      </button>
+      <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')">
+        <span>Reels & 3s Drop</span><span class="pill" id="navReelBadge">0</span>
+      </button>
+      <button class="nav-btn" data-tab="compare" onclick="switchTab('compare')">
+        <span>Compare & Decide</span><span class="pill">VS</span>
+      </button>
+      <button class="nav-btn" data-tab="competitors" onclick="switchTab('competitors')">
+        <span>Live CCU & Visits</span><span class="pill" id="navCompBadge">5</span>
+      </button>
+      <button class="nav-btn" data-tab="refs" onclick="switchTab('refs')">
+        <span>Partner Refs</span><span class="pill" id="navRefBadge">5</span>
+      </button>
+
+      <div class="sidebar-box">
+        <strong>Retention Rules</strong>
+        • IG Reels 3s: &ge;65% Scale / &lt;45% Fix Hook<br />
+        • YT Shorts 3s: &ge;60% Scale / &lt;40% Fix Hook<br />
+        • Watch (15–30s): &ge;50% Scale
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main">
+      <!-- KPI ROW (Swipeable Strip on Mobile) -->
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <!-- TAB 1: DEDICATED PER-DAY PANELS -->
+      <section class="tab-panel active" id="tab-sprint">
+        <div class="day-nav-bar">
+          <div class="day-tabs" id="dayTabs"></div>
+          <button class="btn btn-primary btn-sm" onclick="addDay()">+ Day</button>
+        </div>
+        <div id="activeDayPanel"></div>
+      </section>
+
+      <!-- TAB 2: REELS & 3S RETENTION -->
+      <section class="tab-panel" id="tab-analytics">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Reels & Shorts Analytics</h2>
+              <small class="muted">Enter views, likes, 3s stayed %, and avg watch % after posting</small>
+            </div>
+            <button class="btn btn-primary" onclick="openReelModal()">+ Enter Values</button>
+          </div>
+
+          <div class="filter-bar">
+            <div class="chips" id="platformFilters">
+              <button class="chip active" onclick="setPlatformFilter('all', this)">All</button>
+              <button class="chip" onclick="setPlatformFilter('Instagram Reels', this)">IG Reels</button>
+              <button class="chip" onclick="setPlatformFilter('YouTube Shorts', this)">YT Shorts</button>
+            </div>
+            <input class="input search-input" id="reelSearch" placeholder="Search title, style, notes..." oninput="renderReels()" />
+            <select class="select sort-select" id="reelSort" onchange="renderReels()">
+              <option value="latest">Sort: Latest</option>
+              <option value="score">Sort: Highest Score</option>
+              <option value="views">Sort: Most Views</option>
+              <option value="ret3s">Sort: Best 3s Stay %</option>
+              <option value="watch">Sort: Best Watch %</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="reel-list" id="reelsContainer"></div>
+      </section>
+
+      <!-- TAB 3: COMPARE & DECIDE -->
+      <section class="tab-panel" id="tab-compare">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Side-by-Side Comparison</h2>
+              <small class="muted">Compare any two posted Reels/Shorts to pick your winning style</small>
+            </div>
+          </div>
+          <div class="compare-selectors">
+            <div class="field">
+              <label>Reel / Short A</label>
+              <select class="select" id="compareA" onchange="renderCompare()"></select>
+            </div>
+            <div class="field">
+              <label>Reel / Short B</label>
+              <select class="select" id="compareB" onchange="renderCompare()"></select>
+            </div>
+          </div>
+          <div class="table-wrap" id="compareTableWrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head"><h2>Style Leaderboard</h2></div>
+          <div id="styleWinnerBanner"></div>
+          <div class="table-wrap" id="styleLeaderboardWrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head"><h2>Instagram Reels vs YouTube Shorts</h2></div>
+          <div class="table-wrap" id="platformBreakdownWrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DAILY COMPETITOR LIVE ONLINE & VISITS -->
+      <section class="tab-panel" id="tab-competitors">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Live Competitor CCU & Game Visits</h2>
+              <small class="muted" id="compSyncStatus">Auto-fetches once daily • Today vs Last Day</small>
+            </div>
+            <div class="toolbar">
+              <button class="btn" id="btnFetchLive" onclick="fetchAllCompetitors(true)">↻ Fetch Live</button>
+              <button class="btn btn-primary" onclick="openCompModal()">+ Add Game</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="comp-grid" id="compContainer"></div>
+      </section>
+
+      <!-- TAB 5: PARTNER REFERENCES -->
+      <section class="tab-panel" id="tab-refs">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Partner Reference Vault</h2>
+              <small class="muted">Pre-filled from your marketing partner's 5 Shorts</small>
+            </div>
+            <button class="btn btn-primary" onclick="openRefModal()">+ Add Ref</button>
+          </div>
+        </div>
+        <div class="ref-grid" id="refsContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION WITH ICONS -->
+  <nav class="bottom-nav">
+    <button class="active" data-tab="sprint" onclick="switchTab('sprint')">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>7-Day</span>
+    </button>
+    <button data-tab="analytics" onclick="switchTab('analytics')">
+      <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>Reels</span>
+    </button>
+    <button data-tab="compare" onclick="switchTab('compare')">
+      <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      <span>Compare</span>
+    </button>
+    <button data-tab="competitors" onclick="switchTab('competitors')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6M4.6 9a8 8 0 0 0 0 6M22 12a10 10 0 0 1-2 6M2 12a10 10 0 0 0 2 6"/></svg>
+      <span>Live CCU</span>
+    </button>
+    <button data-tab="refs" onclick="switchTab('refs')">
+      <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span>Refs</span>
+    </button>
+  </nav>
+
+  <!-- MOBILE ACTIONS BOTTOM SHEET -->
+  <div class="modal-backdrop" id="mobileMenuModal" onclick="if(event.target===this) closeModal('mobileMenuModal')">
+    <div class="modal sheet-sm">
+      <div class="sheet-handle"></div>
+      <div class="section-head">
+        <h2>Sync & Data Options</h2>
+        <button class="btn btn-sm" onclick="closeModal('mobileMenuModal')">Close</button>
+      </div>
+      <div class="sheet-stack">
+        <button class="btn" onclick="closeModal('mobileMenuModal'); document.getElementById('importFile').click()">Import Partner JSON</button>
+        <button class="btn" onclick="closeModal('mobileMenuModal'); exportJSON()">Export Backup JSON</button>
+        <button class="btn" onclick="closeModal('mobileMenuModal'); exportCSV()">Export Analytics CSV</button>
+        <button class="btn btn-danger" onclick="closeModal('mobileMenuModal'); resetAll()">Reset Missions & Clear Stats</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ENTER / EDIT REEL VALUES -->
+  <div class="modal-backdrop" id="reelModal" onclick="if(event.target===this) closeModal('reelModal')">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="section-head">
+        <h2 id="reelModalTitle">Enter Reel / Short Values</h2>
+        <button class="btn btn-sm" onclick="closeModal('reelModal')">Close</button>
+      </div>
+      <input type="hidden" id="rEditId" />
+      <input type="hidden" id="rDayId" />
+      <div class="form-grid">
+        <div class="field"><label>Reel / Short Title</label><input class="input" id="rTitle" placeholder="Enter title" /></div>
+        <div class="field">
+          <label>Platform</label>
+          <select class="select" id="rPlatform">
+            <option>Instagram Reels</option>
+            <option>YouTube Shorts</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Style</label>
+          <select class="select" id="rStyle">
+            <option>Gameplay</option>
+            <option>Animation</option>
+            <option>Sound (MAIN) + Gameplay</option>
+            <option>Story + Sound + Animation</option>
+            <option>Clutch Gameplay</option>
+          </select>
+        </div>
+        <div class="field"><label>Duration (sec)</label><input class="input" type="number" id="rDuration" placeholder="18" min="1" /></div>
+        <div class="field"><label>Total Views (0s)</label><input class="input" type="number" id="rViews" placeholder="0" min="0" oninput="sync3sFromPct()" /></div>
+        <div class="field"><label>Likes</label><input class="input" type="number" id="rLikes" placeholder="0" min="0" /></div>
+        <div class="field"><label>Comments</label><input class="input" type="number" id="rComments" placeholder="0" min="0" /></div>
+        <div class="field"><label>Shares / Saves</label><input class="input" type="number" id="rShares" placeholder="0" min="0" /></div>
+        <div class="field"><label>3s Attention % (Auto-syncs)</label><input class="input" type="number" id="rRetained3sPct" placeholder="e.g., 68" min="0" max="100" step="0.1" oninput="sync3sFromPct()" /></div>
+        <div class="field"><label>3s Viewers Stayed</label><input class="input" type="number" id="rRetained3s" placeholder="0" min="0" oninput="sync3sFromCount()" /></div>
+        <div class="field"><label>Avg Watch %</label><input class="input" type="number" id="rAvgWatch" placeholder="e.g., 55" min="0" max="200" /></div>
+        <div class="field"><label>Posted Link (optional)</label><input class="input" id="rLink" placeholder="https://..." /></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea class="textarea" id="rNotes" rows="2" placeholder="What hooked viewers or caused drop-off?"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('reelModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveReel()">Save Values</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT GAME & VISITS -->
+  <div class="modal-backdrop" id="compModal" onclick="if(event.target===this) closeModal('compModal')">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="section-head">
+        <h2 id="compModalTitle">Add Roblox Game</h2>
+        <button class="btn btn-sm" onclick="closeModal('compModal')">Close</button>
+      </div>
+      <input type="hidden" id="cEditId" />
+      <div class="form-grid">
+        <div class="field"><label>Game Name</label><input class="input" id="cName" placeholder="e.g., Steal An Egg" /></div>
+        <div class="field"><label>Place ID or Roblox URL</label><input class="input" id="cPlaceId" placeholder="Paste ID or full URL" /></div>
+        <div class="field"><label>Manual Today Online</label><input class="input" type="number" id="cManualToday" placeholder="Auto-fetched" min="0" /></div>
+        <div class="field"><label>Manual Last Day Online</label><input class="input" type="number" id="cManualPrev" placeholder="Auto-filled daily" min="0" /></div>
+        <div class="field"><label>Manual Total Visits</label><input class="input" type="number" id="cManualVisits" placeholder="Auto-fetched" min="0" /></div>
+        <div class="field"><label>Manual Last Day Visits</label><input class="input" type="number" id="cManualPrevVisits" placeholder="Auto-filled daily" min="0" /></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('compModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveCompetitor()">Save Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD REFERENCE -->
+  <div class="modal-backdrop" id="refModal" onclick="if(event.target===this) closeModal('refModal')">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="section-head">
+        <h2>Add Reference Video</h2>
+        <button class="btn btn-sm" onclick="closeModal('refModal')">Close</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Title</label><input class="input" id="refTitle" placeholder="Reference title" /></div>
+        <div class="field"><label>Style Tag</label><input class="input" id="refTag" placeholder="Gameplay / Animation / Sound" /></div>
+      </div>
+      <div class="field"><label>URL</label><input class="input" id="refUrl" placeholder="https://..." /></div>
+      <div class="field"><label>Adaptation Idea</label><textarea class="textarea" id="refIdea" rows="2"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('refModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveRef()">Save Reference</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
